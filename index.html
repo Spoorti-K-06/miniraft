@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Distributed Drawing Board</title>
+<style>
+body { text-align:center; font-family:Arial; }
+canvas { border:2px solid black; background:white; }
+</style>
+</head>
+
+<body>
+
+<h2>Distributed Drawing Board</h2>
+
+<canvas id="canvas" width="800" height="500"></canvas>
+
+<script>
+let canvas = document.getElementById("canvas");
+let ctx = canvas.getContext("2d");
+
+let drawing = false;
+let ws = new WebSocket("ws://localhost:8000/ws");
+
+// ✅ TRACKPAD + MOUSE FIX
+canvas.addEventListener("pointerdown", () => drawing = true);
+canvas.addEventListener("pointerup", () => drawing = false);
+canvas.addEventListener("pointerleave", () => drawing = false);
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!drawing || ws.readyState !== 1) return;
+
+  let rect = canvas.getBoundingClientRect();
+  let x = e.clientX - rect.left;
+  let y = e.clientY - rect.top;
+
+  let data = { x, y };
+
+  ws.send(JSON.stringify(data));
+  draw(x, y);
+});
+
+ws.onmessage = (msg) => {
+  let d = JSON.parse(msg.data);
+  draw(d.x, d.y);
+};
+
+function draw(x, y) {
+  ctx.fillRect(x, y, 3, 3);
+}
+</script>
+
+</body>
+</html>
